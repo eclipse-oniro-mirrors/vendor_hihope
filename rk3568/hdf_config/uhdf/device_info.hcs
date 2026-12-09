@@ -669,5 +669,22 @@
                 }
             }
         }
+
+        nnrt :: host {
+            hostName = "nnrt_host";
+            priority = 50;
+            uid = "3311";
+            gid = "3311";
+            caps = ["DAC_OVERRIDE", "DAC_READ_SEARCH"];
+            nnrt_device :: device {
+                device0 :: deviceNode {
+                    policy = 2;
+                    priority = 100;
+                    moduleName = "libnnrt_driver_2.1.z.so";
+                    serviceName = "nnrt_device_service";
+                }
+            }
+        }
+
     }
 }
