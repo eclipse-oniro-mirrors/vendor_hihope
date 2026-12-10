@@ -1,7 +1,8 @@
 # nearlink_dk_3863 ai_sample
 
-Hi3863（WS63）eye 模型 AT 自测样例。生成码来自 #656 `ab2f994d04`、`target=RISCV` 的
-`model_c_open_closed_eye`。
+Hi3863（WS63）eye 模型 AT 自测样例。生成码来自
+[third_party_mindspore#656](https://gitcode.com/openharmony/third_party_mindspore/merge_requests/656)
+`ab2f994d04`、`target=RISCV` 的 `model_c_open_closed_eye`。
 
 ## 目录
 
@@ -67,7 +68,8 @@ device/soc/hisilicon/ws63v100/sdk/build/config/target_config/ws63/config.py
 
 所以：
 
-- **不需要 `applications_sample_wifi_iot` 仓**，之前的 app PR #312 已关闭。
+- **不需要 `applications_sample_wifi_iot` 仓**，之前的 app PR
+  [applications_sample_wifi_iot#312](https://gitcode.com/openharmony/applications_sample_wifi_iot/merge_requests/312) 已关闭。
 - SDK 两处列表是测试树装配，不是本样例的公共改动；补丁见 `SDK_WIRING.patch`，不随 vendor PR 提交。
 - 若上游/产品不能改 SDK 公共列表，需要产品级 link 配置或独立 test variant；只合 vendor PR 时 `libai_sample.a` 会构建但不会自动 whole-link。
 
@@ -93,6 +95,6 @@ sha256 71ba3eea460f5867e9e7ee26caff093c18c99191f0e38099b0496859579835a9
 ## 静态检查
 
 - 生成码头文件统一为仓库 OAT 允许的 `Copyright (C) 2026 HiHope Open Source Organization .` + Apache-2.0。
-- `eye_samples.c` 的 15370 个样本常量改为十进制 `u`，转换前后值列表 SHA256 一致，避免 WordsTool `d8` 误报。
+- `eye_samples.c` 的 15370 个样本常量改为十进制 `u`，转换前后值列表 SHA256 一致，避免 WordsTool.66 的十六进制子串误报。
 - 删除仅用于回查的 `samples/*.bin`；头文件补齐 4 空格缩进、参数换行、行尾空格和 `extern` 数组长度。
 
