@@ -1,0 +1,26 @@
+diff --git a/ws63v100/sdk/build/config/target_config/ws63/config.py b/ws63v100/sdk/build/config/target_config/ws63/config.py
+index cdeea121..5351a449 100755
+--- a/ws63v100/sdk/build/config/target_config/ws63/config.py
++++ b/ws63v100/sdk/build/config/target_config/ws63/config.py
+@@ -106,7 +106,7 @@ target = {
+             "broadcast", "hal_file_static"  ,"init_log" , "native_file", "udidcomm",
+             "cjson_static", "hal_sys_param", "hichainsdk" ,"hota" ,"init_utils" , "param_client_lite",
+             "hal_sysparam" ,"hievent_lite_static" ,"huks_3.0_sdk"  , "samgr",
+-            "hidumper_mini","hiview_lite_static","blackbox_lite",
++            "hidumper_mini","hiview_lite_static","blackbox_lite", "ai_sample",
+ 
+             'xo_trim_port',
+             "mqtt",
+diff --git a/ws63v100/sdk/libs_url/ws63/cmake/ohos.cmake b/ws63v100/sdk/libs_url/ws63/cmake/ohos.cmake
+index 98f383ae..5ba72f2a 100755
+--- a/ws63v100/sdk/libs_url/ws63/cmake/ohos.cmake
++++ b/ws63v100/sdk/libs_url/ws63/cmake/ohos.cmake
+@@ -16,7 +16,7 @@ set(COMPONENT_LIST
+         "broadcast" "hal_file_static"   "init_log"  "native_file" "udidcomm"
+         "cjson_static" "hal_sys_param" "hichainsdk" "hota" "init_utils"  "param_client_lite"
+         "hiview_lite_static" "hal_sysparam" "hievent_lite_static" "huks_3.0_sdk"   "samgr" "blackbox_lite" "hal_iothardware" "wifiservice"
+-        "hidumper_mini" "ble_lite"  "sle_lite" "product") 
++        "hidumper_mini" "ble_lite"  "sle_lite" "product" "ai_sample") 
+ endif()
+ 
+ 

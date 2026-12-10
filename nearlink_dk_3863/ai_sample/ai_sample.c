@@ -1,0 +1,304 @@
+/**
+ * Copyright (C) 2026 HiHope Open Source Organization .
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
+ * ai_sample.c - Hi3863 eye model AT self-test.
+ *
+ * AT commands:
+ *   AT+AISAMPLE    start the 5-case eye model test (async)
+ *   AT+AISAMPLE?   read the last result
+ *
+ * The generated RISC-V eye model is in eye_model/. Test inputs are embedded in
+ * eye_samples.c so the test does not depend on a filesystem.
+ */
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "c_api/context_c.h"
+#include "c_api/model_c.h"
+#include "c_api/tensor_c.h"
+#include "c_api/types_c.h"
+#include "eye_samples.h"
+#include "los_task.h"
+#include "middleware/utils/at.h"
+#include "ohos_init.h"
+#include "tcxo.h"
+
+#define AI_STATE_IDLE 0
+#define AI_STATE_RUNNING 1
+#define AI_STATE_PASS 2
+#define AI_STATE_FAIL 3
+
+#define EYE_INPUT_BYTES (EYE_SAMPLE_FLOATS * sizeof(uint32_t))
+#define EYE_OUTPUT_BYTES (EYE_EXPECTED_FLOATS * sizeof(uint32_t))
+#define AI_TASK_STACK 0x4000
+#define AT_TASK_STACK 0x1000
+
+#ifndef WS_SIZE
+#define WS_SIZE 0
+#endif
+
+static const uint32_t *const g_eye_samples[5] = {
+    g_eye_sample_0,
+    g_eye_sample_1,
+    g_eye_sample_2,
+    g_eye_sample_3,
+    g_eye_sample_4,
+};
+
+static volatile int g_state = AI_STATE_IDLE;
+static volatile int g_busy = 0;
+static volatile int g_pass = 0;
+static volatile int g_fail = 0;
+static volatile uint64_t g_last_us = 0;
+static char g_detail[160] = "idle";
+
+#if WS_SIZE > 0
+static uint8_t g_workspace[WS_SIZE] __attribute__((aligned(16)));
+#endif
+
+static void SetDetail(const char *text)
+{
+    if (text == NULL) {
+        return;
+    }
+    (void)snprintf(g_detail, sizeof(g_detail), "%s", text);
+}
+
+static void SetDetailStatus(const char *stage, int status)
+{
+    (void)snprintf(g_detail, sizeof(g_detail), "%s=%d", stage, status);
+}
+
+static int RunEyeCases(void)
+{
+    OH_AI_ContextHandle context = OH_AI_ContextCreate();
+    if (context == NULL) {
+        SetDetail("context=null");
+        return -1;
+    }
+
+    OH_AI_ModelHandle model = OH_AI_ModelCreate();
+    if (model == NULL) {
+        OH_AI_ContextDestroy(&context);
+        SetDetail("model=null");
+        return -1;
+    }
+
+    size_t workspace = OH_AI_ModelCalcWorkspaceSize(model);
+#if WS_SIZE > 0
+    if (workspace > sizeof(g_workspace)) {
+        OH_AI_ModelDestroy(&model);
+        OH_AI_ContextDestroy(&context);
+        SetDetail("workspace=too_large");
+        return -1;
+    }
+    if (workspace > 0) {
+        OH_AI_ModelSetWorkspace(model, g_workspace, workspace);
+    }
+#else
+    if (workspace > 0) {
+        OH_AI_ModelDestroy(&model);
+        OH_AI_ContextDestroy(&context);
+        SetDetail("workspace=required");
+        return -1;
+    }
+#endif
+
+    OH_AI_Status status = OH_AI_ModelBuild(model, NULL, 0, OH_AI_MODELTYPE_MINDIR, context);
+    if (status != OH_AI_STATUS_SUCCESS) {
+        OH_AI_ModelDestroy(&model);
+        OH_AI_ContextDestroy(&context);
+        SetDetailStatus("build", (int)status);
+        return -1;
+    }
+
+    OH_AI_TensorHandleArray inputs = OH_AI_ModelGetInputs(model);
+    OH_AI_TensorHandleArray outputs = OH_AI_ModelGetOutputs(model);
+    if (inputs.handle_num != 1 || inputs.handle_list == NULL ||
+        outputs.handle_num != 1 || outputs.handle_list == NULL) {
+        OH_AI_ModelDestroy(&model);
+        OH_AI_ContextDestroy(&context);
+        SetDetail("tensor=count");
+        return -1;
+    }
+
+    const size_t inputBytes = OH_AI_TensorGetDataSize(inputs.handle_list[0]);
+    const size_t outputBytes = OH_AI_TensorGetDataSize(outputs.handle_list[0]);
+    if (inputBytes < EYE_INPUT_BYTES || outputBytes < EYE_OUTPUT_BYTES) {
+        OH_AI_ModelDestroy(&model);
+        OH_AI_ContextDestroy(&context);
+        SetDetail("tensor=size");
+        return -1;
+    }
+
+    int pass = 0;
+    int fail = 0;
+    uint32_t last0 = 0;
+    uint32_t last1 = 0;
+    uint64_t lastUs = 0;
+    const unsigned int count = g_eye_sample_count;
+    for (unsigned int i = 0; i < count; ++i) {
+        if (i >= sizeof(g_eye_samples) / sizeof(g_eye_samples[0])) {
+            break;
+        }
+        OH_AI_TensorSetData(inputs.handle_list[0], (void *)g_eye_samples[i]);
+        const uint64_t begin = uapi_tcxo_get_us();
+        status = OH_AI_ModelPredict(model, inputs, &outputs, NULL, NULL);
+        const uint64_t end = uapi_tcxo_get_us();
+        if (status != OH_AI_STATUS_SUCCESS) {
+            ++fail;
+            SetDetailStatus("predict", (int)status);
+            continue;
+        }
+        const void *out = OH_AI_TensorGetData(outputs.handle_list[0]);
+        if (out == NULL) {
+            ++fail;
+            SetDetail("output=null");
+            continue;
+        }
+        last0 = ((const uint32_t *)out)[0];
+        last1 = ((const uint32_t *)out)[1];
+        lastUs = (end >= begin) ? (end - begin) : 0;
+        if (last0 == g_eye_expected[i][0] && last1 == g_eye_expected[i][1]) {
+            ++pass;
+        } else {
+            ++fail;
+        }
+    }
+
+    OH_AI_ModelDestroy(&model);
+    OH_AI_ContextDestroy(&context);
+
+    g_pass = pass;
+    g_fail = fail;
+    g_last_us = lastUs;
+    (void)snprintf(g_detail, sizeof(g_detail), "last=%08x,%08x", last0, last1);
+    return (pass == (int)count && fail == 0) ? 0 : -1;
+}
+
+static VOID *AiSampleTask(VOID *arg)
+{
+    (void)arg;
+    g_state = AI_STATE_RUNNING;
+    g_pass = 0;
+    g_fail = 0;
+    g_last_us = 0;
+    SetDetail("running");
+
+    const int rc = RunEyeCases();
+    g_state = (rc == 0) ? AI_STATE_PASS : AI_STATE_FAIL;
+    g_busy = 0;
+    printf("[AI-SAMPLE] state=%s pass=%d fail=%d last_us=%llu detail=%s\n",
+        (g_state == AI_STATE_PASS) ? "PASS" : "FAIL", g_pass, g_fail,
+        (unsigned long long)g_last_us, g_detail);
+    return NULL;
+}
+
+static int AiSampleStart(void)
+{
+    if (g_busy != 0) {
+        return -1;
+    }
+    g_busy = 1;
+    TSK_INIT_PARAM_S param = {0};
+    UINT32 taskId = 0;
+    param.pfnTaskEntry = (TSK_ENTRY_FUNC)AiSampleTask;
+    param.usTaskPrio = 25;
+    param.uwStackSize = AI_TASK_STACK;
+    param.pcName = (CHAR *)"ai_sample";
+    const errcode_t ret = LOS_TaskCreate(&taskId, &param);
+    if (ret != LOS_OK) {
+        g_busy = 0;
+        SetDetailStatus("task", (int)ret);
+        return -2;
+    }
+    return 0;
+}
+
+static void AiSampleStatus(char *buf, unsigned int len)
+{
+    const char *state = "IDLE";
+    if (g_state == AI_STATE_RUNNING) {
+        state = "RUNNING";
+    } else if (g_state == AI_STATE_PASS) {
+        state = "PASS";
+    } else if (g_state == AI_STATE_FAIL) {
+        state = "FAIL";
+    }
+    (void)snprintf(buf, len, "+AISAMPLE: state=%s pass=%d fail=%d last_us=%llu detail=%s\r\n",
+        state, g_pass, g_fail, (unsigned long long)g_last_us, g_detail);
+}
+
+static at_ret_t AtAiSampleExec(void)
+{
+    const int rc = AiSampleStart();
+    if (rc == 0) {
+        (void)uapi_at_report("OK, ai sample started (AT+AISAMPLE? for result)\r\n");
+    } else if (rc == -1) {
+        (void)uapi_at_report("OK, ai sample busy\r\n");
+    } else {
+        (void)uapi_at_report("ERROR, ai sample task failed\r\n");
+    }
+    return AT_RET_OK;
+}
+
+static at_ret_t AtAiSampleRead(void)
+{
+    char buf[192] = {0};
+    AiSampleStatus(buf, sizeof(buf));
+    (void)uapi_at_report(buf);
+    return AT_RET_OK;
+}
+
+static const at_cmd_entry_t g_at_ai_sample_table[] = {
+    {
+        "AISAMPLE",
+        0x4149u,
+        0,
+        NULL,
+        (at_cmd_func_t)AtAiSampleExec,
+        NULL,
+        (at_read_func_t)AtAiSampleRead,
+        NULL,
+    },
+};
+
+static VOID *AtRegisterTask(VOID *arg)
+{
+    (void)arg;
+    LOS_TaskDelay(200); /* wait for the SDK AT framework */
+    const errcode_t ret = uapi_at_cmd_table_register(g_at_ai_sample_table, 1, 0);
+    if (ret == 0) {
+        printf("[AI-SAMPLE] register AT+AISAMPLE: OK\n");
+    } else {
+        printf("[AI-SAMPLE] register AT+AISAMPLE: FAIL ret=%d\n", (int)ret);
+    }
+    return NULL;
+}
+
+static void AiSampleEntry(void)
+{
+    TSK_INIT_PARAM_S param = {0};
+    UINT32 taskId = 0;
+    param.pfnTaskEntry = (TSK_ENTRY_FUNC)AtRegisterTask;
+    param.usTaskPrio = 26;
+    param.uwStackSize = AT_TASK_STACK;
+    param.pcName = (CHAR *)"ai_sample_at";
+    (void)LOS_TaskCreate(&taskId, &param);
+}
+
+SYS_RUN(AiSampleEntry);

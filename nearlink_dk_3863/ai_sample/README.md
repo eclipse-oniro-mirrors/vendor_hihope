@@ -1,0 +1,92 @@
+# nearlink_dk_3863 ai_sample
+
+Hi3863（WS63）eye 模型 AT 自测样例。生成码来自 #656 `ab2f994d04`、`target=RISCV` 的
+`model_c_open_closed_eye`。
+
+## 目录
+
+```text
+ai_sample/
+├── BUILD.gn              # static_library("ai_sample")
+├── ai_sample.c           # AT+AISAMPLE / AT+AISAMPLE? + 推理
+├── eye_samples.c/.h      # 5 个预制输入（3072 float）+ 期望 bits，直接编入固件
+├── include/              # 生成码 include/model_handle.h、log_reg.h
+└── src/                  # 生成码：context/tensor/allocator/model/model0/*
+```
+
+## AT 命令
+
+```text
+AT+AISAMPLE
+  -> OK, ai sample started (AT+AISAMPLE? for result)
+  异步跑完 5 个 eye case，串口同时打印：
+  [AI-SAMPLE] state=PASS pass=5 fail=0 last_us=... detail=last=206e98f6,3f800000
+
+AT+AISAMPLE?
+  -> +AISAMPLE: state=PASS pass=5 fail=0 last_us=... detail=last=206e98f6,3f800000
+```
+
+状态：
+
+- `IDLE`：尚未跑过
+- `RUNNING`：正在跑
+- `PASS`：5/5 输出 bits 与期望一致
+- `FAIL`：构建/推理/比对失败，`detail` 给出阶段
+
+重复触发时返回 `OK, ai sample busy`，不并发建模型。
+
+## 防御点
+
+- context/model 创建失败、workspace 不足、Build 失败、输入/输出 tensor 数量或大小不符，全部走错误分支并写 `detail`，不空指针解引用。
+- `OH_AI_ModelCalcWorkspaceSize` 结果检查；当前 RISC-V eye 生成码返回 0，`WS_SIZE=0`。
+- 每次预测检查返回码和输出指针；输出 bits 与 `eye_samples.c` 的期望逐位比较。
+- AT 注册失败只打印日志，不影响系统启动；AT 任务和推理任务使用独立栈。
+- 模型/context 在任务退出前统一销毁，`g_busy` 复位，允许下一轮触发。
+
+## 构建接入 / 链接方式
+
+`ai_sample` 本身是 `static_library`。**只需要保证 `libai_sample.a` 被 whole-link 进最终固件**，AT 才能注册；AT 注册本身不依赖 `applications_sample_wifi_iot`。
+
+当前测试树的链接点：
+
+```text
+vendor/hihope/nearlink_dk_3863/BUILD.gn
+  deps = [ "ai_sample:ai_sample" ]                 # 保证 libai_sample.a 被构建
+
+device/soc/hisilicon/ws63v100/sdk/libs_url/ws63/cmake/ohos.cmake
+  ws63-liteos-app COMPONENT_LIST += "ai_sample"    # WHOLE_LINK
+
+device/soc/hisilicon/ws63v100/sdk/build/config/target_config/ws63/config.py
+  app ram_component += "ai_sample"                 # 与 CMake 列表对齐
+```
+
+实测：
+
+- 只加 vendor `BUILD.gn` 依赖 + app feature，不加 SDK 列表：`libai_sample.a` 会编出来，但**不会进固件**；
+- 只加 vendor 依赖 + SDK 两处列表，**不加 app feature**：固件 1,671,468 B，`AISAMPLE`/`register AT+AISAMPLE` 字符串都在，AT 正常注册。
+
+所以：
+
+- **不需要 `applications_sample_wifi_iot` 仓**，之前的 app PR #312 已关闭。
+- SDK 两处列表是测试树装配，不是本样例的公共改动；补丁见 `SDK_WIRING.patch`，不随 vendor PR 提交。
+- 若上游/产品不能改 SDK 公共列表，需要产品级 link 配置或独立 test variant；只合 vendor PR 时 `libai_sample.a` 会构建但不会自动 whole-link。
+
+## 测试
+
+```text
+AT+AISAMPLE
+AT+AISAMPLE?
+```
+
+期望 5/5 PASS，case00 `last=206e98f6,3f800000`。
+
+## 构建结果
+
+```text
+nearlink_dk_3863 build success
+ws63-liteos-app_all.fwpkg 1,671,468 B
+sha256 f22b198943695ac213a7acac5a747532f97b11e9d559c0a8235387bece88ca2c
+```
+
+板端已执行：COM13 / CH340K，`AT+AISAMPLE` 5/5 PASS，重复 10/10 PASS，输出 `last=3037f25e,3f800000`；证据见 `logs/ai_sample_burn/` 与 board_results_inbox `/3863/20261210_ai_sample_eye_praypal/`。
+
