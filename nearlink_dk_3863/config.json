@@ -11,6 +11,12 @@
   "kernel_version": "",
   "subsystems": [
     {
+      "subsystem": "product_nearlink_dk_3863",
+      "components": [
+        { "component": "product_nearlink_dk_3863", "features":["enable_product_config_patch=true"] }
+      ]
+    },
+    {
       "subsystem": "applications",
       "components": [
         { "component": "wifi_iot_sample_app", "features":[] }
