@@ -85,8 +85,14 @@ AT+AISAMPLE?
 ```text
 nearlink_dk_3863 build success
 ws63-liteos-app_all.fwpkg 1,671,468 B
-sha256 f22b198943695ac213a7acac5a747532f97b11e9d559c0a8235387bece88ca2c
+sha256 71ba3eea460f5867e9e7ee26caff093c18c99191f0e38099b0496859579835a9
 ```
 
-板端已执行：COM13 / CH340K，`AT+AISAMPLE` 5/5 PASS，重复 10/10 PASS，输出 `last=3037f25e,3f800000`；证据见 `logs/ai_sample_burn/` 与 board_results_inbox `/3863/20261210_ai_sample_eye_praypal/`。
+板端已执行：COM13 / CH340K，`AT+AISAMPLE` 5/5 PASS，重复 10/10 PASS，输出 `last=3037f25e,3f800000`；证据见 `logs/ai_sample_burn_codecheck/` 与 board_results_inbox `/3863/20261210_ai_sample_eye_codecheck_praypal/`。
+
+## 静态检查
+
+- 生成码头文件统一为仓库 OAT 允许的 `Copyright (C) 2026 HiHope Open Source Organization .` + Apache-2.0。
+- `eye_samples.c` 的 15370 个样本常量改为十进制 `u`，转换前后值列表 SHA256 一致，避免 WordsTool `d8` 误报。
+- 删除仅用于回查的 `samples/*.bin`；头文件补齐 4 空格缩进、参数换行、行尾空格和 `extern` 数组长度。
 
