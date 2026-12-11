@@ -148,8 +148,8 @@ static void FormatCaseOutput(char *line, size_t len, unsigned int index, const c
     }
     size_t pos = (size_t)n;
     for (size_t i = 0; i < g_case_out_shown[index]; ++i) {
-        int m = snprintf(line + pos, len - pos, "%08x%s",
-            (unsigned int)g_case_out[index][i], (i + 1 < g_case_out_shown[index]) ? "," : "");
+        int m = snprintf(line + pos, len - pos, "%.9e%s",
+            (double)BitsToFloat(g_case_out[index][i]), (i + 1 < g_case_out_shown[index]) ? "," : "");
         if (m < 0 || (size_t)m >= len - pos) {
             break;
         }
@@ -160,7 +160,7 @@ static void FormatCaseOutput(char *line, size_t len, unsigned int index, const c
         line[pos++] = '.';
         line[pos++] = '.';
     }
-    int range = snprintf(line + pos, len - pos, " min=%.6e max=%.6e",
+    int range = snprintf(line + pos, len - pos, " min=%.9e max=%.9e",
         (double)g_case_out_min[index], (double)g_case_out_max[index]);
     if (range > 0 && (size_t)range < len - pos) {
         pos += (size_t)range;
@@ -170,7 +170,7 @@ static void FormatCaseOutput(char *line, size_t len, unsigned int index, const c
 
 static void PrintCaseOutput(unsigned int index)
 {
-    char line[384] = {0};
+    char line[512] = {0};
     FormatCaseOutput(line, sizeof(line), index, "+AISAMPLE: ");
     if (line[0] != '\0') {
         printf("%s\n", line);
@@ -179,12 +179,12 @@ static void PrintCaseOutput(unsigned int index)
 
 static void ReportCaseOutput(unsigned int index)
 {
-    char line[384] = {0};
+    char line[512] = {0};
     FormatCaseOutput(line, sizeof(line), index, "+AISAMPLE: ");
     if (line[0] == '\0') {
         return;
     }
-    char out[400] = {0};
+    char out[540] = {0};
     (void)snprintf(out, sizeof(out), "%s\r\n", line);
     (void)uapi_at_report(out);
 }

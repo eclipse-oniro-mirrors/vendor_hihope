@@ -21,20 +21,20 @@ ai_sample/
 AT+AISAMPLE
   -> OK, ai sample started (AT+AISAMPLE? for result)
   异步跑完 5 个 eye case，串口同时打印：
-  +AISAMPLE: case=0 total=2 out=206e98f6,3f800000 min=... max=...
-  +AISAMPLE: case=1 total=2 out=31b8a411,3f800000 min=... max=...
+  +AISAMPLE: case=0 total=2 out=2.020999467e-19,1.000000000e+00 min=2.020999467e-19 max=1.000000000e+00
+  +AISAMPLE: case=1 total=2 out=5.373756995e-09,1.000000000e+00 min=5.373756995e-09 max=1.000000000e+00
   ...
   +AISAMPLE: state=PASS pass=5 fail=0 last_us=... detail=last=3037f25e,3f800000
 
 AT+AISAMPLE?
   -> +AISAMPLE: state=PASS pass=5 fail=0 last_us=... detail=last=3037f25e,3f800000
-  -> +AISAMPLE: case=0 total=2 out=206e98f6,3f800000 min=... max=...
-  -> +AISAMPLE: case=1 total=2 out=31b8a411,3f800000 min=... max=...
+  -> +AISAMPLE: case=0 total=2 out=2.020999467e-19,1.000000000e+00 min=2.020999467e-19 max=1.000000000e+00
+  -> +AISAMPLE: case=1 total=2 out=5.373756995e-09,1.000000000e+00 min=5.373756995e-09 max=1.000000000e+00
   ...
 ```
 
-每个 case 打印原始输出 tensor 的 bits，最多打印前 `AI_SAMPLE_DUMP_MAX`（默认 20）个；
-`total` 是实际输出元素数，超过上限时行尾加 `...`；每行还带整个输出 tensor 的 `min`/`max`（按 float 解释 bits）。`total=2` 的 eye 模型会完整打印。
+每个 case 把输出 tensor 按 float32 打印，最多打印前 `AI_SAMPLE_DUMP_MAX`（默认 20）个；
+`total` 是实际输出元素数，超过上限时行尾加 `...`；`out`、`min`、`max` 统一用 `%.9e` 十进制 float。`total=2` 的 eye 模型会完整打印。
 
 状态：
 
