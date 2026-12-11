@@ -24,10 +24,10 @@ AT+AISAMPLE
   +AISAMPLE: case=0 total=2 out=2.020999467e-19,1.000000000e+00 min=2.020999467e-19 max=1.000000000e+00
   +AISAMPLE: case=1 total=2 out=5.373756995e-09,1.000000000e+00 min=5.373756995e-09 max=1.000000000e+00
   ...
-  +AISAMPLE: state=PASS pass=5 fail=0 last_us=... detail=last=3037f25e,3f800000
+  +AISAMPLE: state=PASS pass=5 fail=0 last_us=... detail=last=6.691943666e-10,1.000000000e+00
 
 AT+AISAMPLE?
-  -> +AISAMPLE: state=PASS pass=5 fail=0 last_us=... detail=last=3037f25e,3f800000
+  -> +AISAMPLE: state=PASS pass=5 fail=0 last_us=... detail=last=6.691943666e-10,1.000000000e+00
   -> +AISAMPLE: case=0 total=2 out=2.020999467e-19,1.000000000e+00 min=2.020999467e-19 max=1.000000000e+00
   -> +AISAMPLE: case=1 total=2 out=5.373756995e-09,1.000000000e+00 min=5.373756995e-09 max=1.000000000e+00
   ...
