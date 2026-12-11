@@ -1,0 +1,70 @@
+# Copyright (c) 2026 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/lite/config/component/lite_component.gni")
+
+# Eye model AT self-test. This library is linked into the product app through
+# applications/sample/wifi-iot/app/BUILD.gn; it is not a public OH component.
+static_library("ai_sample") {
+  sources = [
+    "ai_sample.c",
+    "eye_samples.c",
+    "src/allocator.c",
+    "src/context.c",
+    "src/model.c",
+    "src/model0/model0.c",
+    "src/model0/net0.c",
+    "src/model0/weight0.c",
+    "src/tensor.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/common_func.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/base/conv_common_base.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/base/minimal_filtering_generator.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/fp32/common_func_fp32.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/fp32/conv_common_fp32.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/fp32/conv_winograd_fp32.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/fp32/exp_fp32.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/fp32/log_softmax_fp32.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/fp32/matmul_fp32.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/fp32/pack_fp32.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/fp32/pooling_fp32.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/fp32/softmax_fp32.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/fp32/winograd_transform.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/fp32/winograd_utils.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/int8/conv_int8.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/int8/fixed_point.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/int8/matmul_int8.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/tools/converter/micro/coder/wrapper/fp32/pooling_fp32_wrapper.c",
+  ]
+
+  defines = [
+    "NOT_USE_STL",
+    "WS_SIZE=0",
+  ]
+
+  include_dirs = [
+    ".",
+    "src",
+    "include",
+    "//third_party/mindspore/mindspore-src/source",
+    "//third_party/mindspore/mindspore-src/source/include",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/include",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/tools/converter/micro/coder",
+    "//device/soc/hisilicon/ws63v100/sdk/include",
+    "//device/soc/hisilicon/ws63v100/sdk/middleware/chips/ws63/dfx/include",
+    "//device/soc/hisilicon/ws63v100/sdk/kernel/osal/include",
+    "//commonlibrary/utils_lite/include",
+  ]
+
+  cflags = [ "-Wno-error" ]
+}
