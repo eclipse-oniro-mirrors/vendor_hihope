@@ -13,9 +13,16 @@
 
 group("nearlink_dk_3863") {
   deps = [
-    "wraps:product",
+    ":product",
     ":copy_config_to_sdk",
   ]
+}
+
+# Link ai_sample into the product archive. The SDK whole-links libproduct.a
+# because "product" is already in ws63-liteos-app COMPONENT_LIST.
+static_library("product") {
+  complete_static_lib = true
+  deps = [ "ai_sample:ai_sample" ]
 }
 
 copy("copy_config_to_sdk") {

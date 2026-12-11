@@ -1,8 +1,6 @@
 # nearlink_dk_3863 ai_sample
 
-Hi3863（WS63）eye 模型 AT 自测样例。生成码来自
-[third_party_mindspore#656](https://gitcode.com/openharmony/third_party_mindspore/merge_requests/656)
-`ab2f994d04`、`target=RISCV` 的 `model_c_open_closed_eye`。
+Hi3863（WS63）eye 模型 AT 自测样例。
 
 ## 目录
 
@@ -53,35 +51,6 @@ AT+AISAMPLE?
 - AT 注册失败只打印日志，不影响系统启动；AT 任务和推理任务使用独立栈。
 - 模型/context 在任务退出前统一销毁，`g_busy` 复位，允许下一轮触发。
 
-## 构建接入 / 链接方式
-
-`ai_sample` 本身是 `static_library`。**只需要保证 `libai_sample.a` 被 whole-link 进最终固件**，AT 才能注册；AT 注册本身不依赖 `applications_sample_wifi_iot`。
-
-当前测试树的链接点：
-
-```text
-vendor/hihope/nearlink_dk_3863/BUILD.gn
-  deps = [ "ai_sample:ai_sample" ]                 # 保证 libai_sample.a 被构建
-
-device/soc/hisilicon/ws63v100/sdk/libs_url/ws63/cmake/ohos.cmake
-  ws63-liteos-app COMPONENT_LIST += "ai_sample"    # WHOLE_LINK
-
-device/soc/hisilicon/ws63v100/sdk/build/config/target_config/ws63/config.py
-  app ram_component += "ai_sample"                 # 与 CMake 列表对齐
-```
-
-实测：
-
-- 只加 vendor `BUILD.gn` 依赖 + app feature，不加 SDK 列表：`libai_sample.a` 会编出来，但**不会进固件**；
-- 只加 vendor 依赖 + SDK 两处列表，**不加 app feature**：固件 1,671,468 B，`AISAMPLE`/`register AT+AISAMPLE` 字符串都在，AT 正常注册。
-
-所以：
-
-- **不需要 `applications_sample_wifi_iot` 仓**，之前的 app PR
-  [applications_sample_wifi_iot#312](https://gitcode.com/openharmony/applications_sample_wifi_iot/merge_requests/312) 已关闭。
-- SDK 两处列表是测试树装配，不是本样例的公共改动；补丁见 `SDK_WIRING.patch`，不随 vendor PR 提交。
-- 若上游/产品不能改 SDK 公共列表，需要产品级 link 配置或独立 test variant；只合 vendor PR 时 `libai_sample.a` 会构建但不会自动 whole-link。
-
 ## 测试
 
 ```text
@@ -90,20 +59,3 @@ AT+AISAMPLE?
 ```
 
 期望 5/5 PASS，case00 `last=206e98f6,3f800000`。
-
-## 构建结果
-
-```text
-nearlink_dk_3863 build success
-ws63-liteos-app_all.fwpkg 1,671,468 B
-sha256 71ba3eea460f5867e9e7ee26caff093c18c99191f0e38099b0496859579835a9
-```
-
-板端已执行：COM13 / CH340K，`AT+AISAMPLE` 5/5 PASS，重复 10/10 PASS，输出 `last=3037f25e,3f800000`；证据见 `logs/ai_sample_burn_codecheck/` 与 board_results_inbox `/3863/20261210_ai_sample_eye_codecheck_praypal/`。
-
-## 静态检查
-
-- 生成码头文件统一为仓库 OAT 允许的 `Copyright (C) 2026 HiHope Open Source Organization .` + Apache-2.0。
-- `eye_samples.c` 的 15370 个样本常量改为十进制 `u`，转换前后值列表 SHA256 一致，避免 WordsTool.66 的十六进制子串误报。
-- 删除仅用于回查的 `samples/*.bin`；头文件补齐 4 空格缩进、参数换行、行尾空格和 `extern` 数组长度。
-
