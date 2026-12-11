@@ -21,15 +21,15 @@ ai_sample/
 AT+AISAMPLE
   -> OK, ai sample started (AT+AISAMPLE? for result)
   异步跑完 5 个 eye case，串口同时打印：
-  +AISAMPLE: case=0 total=2 out=2.020999467e-19,1.000000000e+00 min=2.020999467e-19 max=1.000000000e+00
-  +AISAMPLE: case=1 total=2 out=5.373756995e-09,1.000000000e+00 min=5.373756995e-09 max=1.000000000e+00
+  +AISAMPLE: case=0 total=2 out=2.020999467e-19,1.000000000e+00 min=2.020999467e-19 max=1.000000000e+00 us=...
+  +AISAMPLE: case=1 total=2 out=5.373756995e-09,1.000000000e+00 min=5.373756995e-09 max=1.000000000e+00 us=...
   ...
-  +AISAMPLE: state=PASS pass=5 fail=0 last_us=... detail=last=6.691943666e-10,1.000000000e+00
+  +AISAMPLE: state=PASS pass=5 fail=0 last_us=... total_us=... avg_us=... min_us=... max_us=... detail=last=6.691943666e-10,1.000000000e+00
 
 AT+AISAMPLE?
-  -> +AISAMPLE: state=PASS pass=5 fail=0 last_us=... detail=last=6.691943666e-10,1.000000000e+00
-  -> +AISAMPLE: case=0 total=2 out=2.020999467e-19,1.000000000e+00 min=2.020999467e-19 max=1.000000000e+00
-  -> +AISAMPLE: case=1 total=2 out=5.373756995e-09,1.000000000e+00 min=5.373756995e-09 max=1.000000000e+00
+  -> +AISAMPLE: state=PASS pass=5 fail=0 last_us=... total_us=... avg_us=... min_us=... max_us=... detail=last=6.691943666e-10,1.000000000e+00
+  -> +AISAMPLE: case=0 total=2 out=2.020999467e-19,1.000000000e+00 min=2.020999467e-19 max=1.000000000e+00 us=...
+  -> +AISAMPLE: case=1 total=2 out=5.373756995e-09,1.000000000e+00 min=5.373756995e-09 max=1.000000000e+00 us=...
   ...
 ```
 
