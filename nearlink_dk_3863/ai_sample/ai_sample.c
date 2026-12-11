@@ -66,12 +66,17 @@ static volatile int g_busy = 0;
 static volatile int g_pass = 0;
 static volatile int g_fail = 0;
 static volatile uint64_t g_last_us = 0;
+static volatile uint64_t g_total_us = 0;
+static volatile uint64_t g_avg_us = 0;
+static volatile uint64_t g_min_us = 0;
+static volatile uint64_t g_max_us = 0;
 static char g_detail[160] = "idle";
 static uint32_t g_case_out[AI_SAMPLE_MAX_CASES][AI_SAMPLE_DUMP_MAX];
 static size_t g_case_out_total[AI_SAMPLE_MAX_CASES];
 static size_t g_case_out_shown[AI_SAMPLE_MAX_CASES];
 static float g_case_out_min[AI_SAMPLE_MAX_CASES];
 static float g_case_out_max[AI_SAMPLE_MAX_CASES];
+static uint64_t g_case_us[AI_SAMPLE_MAX_CASES];
 
 #if WS_SIZE > 0
 static uint8_t g_workspace[WS_SIZE] __attribute__((aligned(16)));
@@ -165,6 +170,11 @@ static void FormatCaseOutput(char *line, size_t len, unsigned int index, const c
     if (range > 0 && (size_t)range < len - pos) {
         pos += (size_t)range;
     }
+    int time = snprintf(line + pos, len - pos, " us=%llu",
+        (unsigned long long)g_case_us[index]);
+    if (time > 0 && (size_t)time < len - pos) {
+        pos += (size_t)time;
+    }
     line[pos] = '\0';
 }
 
@@ -256,6 +266,10 @@ static int RunEyeCases(void)
     uint32_t last0 = 0;
     uint32_t last1 = 0;
     uint64_t lastUs = 0;
+    uint64_t totalUs = 0;
+    uint64_t minUs = 0;
+    uint64_t maxUs = 0;
+    unsigned int timed = 0;
     const unsigned int count = g_eye_sample_count;
     for (unsigned int i = 0; i < count; ++i) {
         if (i >= sizeof(g_eye_samples) / sizeof(g_eye_samples[0])) {
@@ -279,6 +293,15 @@ static int RunEyeCases(void)
         last0 = ((const uint32_t *)out)[0];
         last1 = ((const uint32_t *)out)[1];
         lastUs = (end >= begin) ? (end - begin) : 0;
+        g_case_us[i] = lastUs;
+        totalUs += lastUs;
+        if (timed == 0 || lastUs < minUs) {
+            minUs = lastUs;
+        }
+        if (lastUs > maxUs) {
+            maxUs = lastUs;
+        }
+        ++timed;
         StoreCaseOutput(i, (const uint32_t *)out, outputBytes / sizeof(uint32_t));
         PrintCaseOutput(i);
         if (last0 == g_eye_expected[i][0] && last1 == g_eye_expected[i][1]) {
@@ -294,6 +317,10 @@ static int RunEyeCases(void)
     g_pass = pass;
     g_fail = fail;
     g_last_us = lastUs;
+    g_total_us = totalUs;
+    g_avg_us = (timed > 0) ? (totalUs / timed) : 0;
+    g_min_us = (timed > 0) ? minUs : 0;
+    g_max_us = maxUs;
     (void)snprintf(g_detail, sizeof(g_detail), "last=%.9e,%.9e",
         (double)BitsToFloat(last0), (double)BitsToFloat(last1));
     return (pass == (int)count && fail == 0) ? 0 : -1;
@@ -306,20 +333,31 @@ static VOID *AiSampleTask(VOID *arg)
     g_pass = 0;
     g_fail = 0;
     g_last_us = 0;
+    g_total_us = 0;
+    g_avg_us = 0;
+    g_min_us = 0;
+    g_max_us = 0;
     SetDetail("running");
     for (unsigned int i = 0; i < AI_SAMPLE_MAX_CASES; ++i) {
         g_case_out_total[i] = 0;
         g_case_out_shown[i] = 0;
         g_case_out_min[i] = 0.0f;
         g_case_out_max[i] = 0.0f;
+        g_case_us[i] = 0;
     }
 
     const int rc = RunEyeCases();
     g_state = (rc == 0) ? AI_STATE_PASS : AI_STATE_FAIL;
     g_busy = 0;
-    printf("+AISAMPLE: state=%s pass=%d fail=%d last_us=%llu detail=%s\n",
+    char summary[384] = {0};
+    (void)snprintf(summary, sizeof(summary),
+        "+AISAMPLE: state=%s pass=%d fail=%d last_us=%llu total_us=%llu avg_us=%llu "
+        "min_us=%llu max_us=%llu detail=%s",
         (g_state == AI_STATE_PASS) ? "PASS" : "FAIL", g_pass, g_fail,
-        (unsigned long long)g_last_us, g_detail);
+        (unsigned long long)g_last_us, (unsigned long long)g_total_us,
+        (unsigned long long)g_avg_us, (unsigned long long)g_min_us,
+        (unsigned long long)g_max_us, g_detail);
+    printf("%s\n", summary);
     return NULL;
 }
 
@@ -354,8 +392,12 @@ static void AiSampleStatus(char *buf, unsigned int len)
     } else if (g_state == AI_STATE_FAIL) {
         state = "FAIL";
     }
-    (void)snprintf(buf, len, "+AISAMPLE: state=%s pass=%d fail=%d last_us=%llu detail=%s\r\n",
-        state, g_pass, g_fail, (unsigned long long)g_last_us, g_detail);
+    (void)snprintf(buf, len,
+        "+AISAMPLE: state=%s pass=%d fail=%d last_us=%llu total_us=%llu avg_us=%llu "
+        "min_us=%llu max_us=%llu detail=%s\r\n",
+        state, g_pass, g_fail, (unsigned long long)g_last_us,
+        (unsigned long long)g_total_us, (unsigned long long)g_avg_us,
+        (unsigned long long)g_min_us, (unsigned long long)g_max_us, g_detail);
 }
 
 static at_ret_t AtAiSampleExec(void)
@@ -373,7 +415,7 @@ static at_ret_t AtAiSampleExec(void)
 
 static at_ret_t AtAiSampleRead(void)
 {
-    char buf[256] = {0};
+    char buf[384] = {0};
     AiSampleStatus(buf, sizeof(buf));
     (void)uapi_at_report(buf);
     for (unsigned int i = 0; i < AI_SAMPLE_MAX_CASES; ++i) {
