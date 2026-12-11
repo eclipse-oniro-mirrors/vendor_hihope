@@ -44,6 +44,8 @@
 
 #define EYE_INPUT_BYTES (EYE_SAMPLE_FLOATS * sizeof(uint32_t))
 #define EYE_OUTPUT_BYTES (EYE_EXPECTED_FLOATS * sizeof(uint32_t))
+#define AI_SAMPLE_MAX_CASES 5
+#define AI_SAMPLE_DUMP_MAX 20
 #define AI_TASK_STACK 0x4000
 #define AT_TASK_STACK 0x1000
 
@@ -51,7 +53,7 @@
 #define WS_SIZE 0
 #endif
 
-static const uint32_t *const g_eye_samples[5] = {
+static const uint32_t *const g_eye_samples[AI_SAMPLE_MAX_CASES] = {
     g_eye_sample_0,
     g_eye_sample_1,
     g_eye_sample_2,
@@ -65,6 +67,11 @@ static volatile int g_pass = 0;
 static volatile int g_fail = 0;
 static volatile uint64_t g_last_us = 0;
 static char g_detail[160] = "idle";
+static uint32_t g_case_out[AI_SAMPLE_MAX_CASES][AI_SAMPLE_DUMP_MAX];
+static size_t g_case_out_total[AI_SAMPLE_MAX_CASES];
+static size_t g_case_out_shown[AI_SAMPLE_MAX_CASES];
+static float g_case_out_min[AI_SAMPLE_MAX_CASES];
+static float g_case_out_max[AI_SAMPLE_MAX_CASES];
 
 #if WS_SIZE > 0
 static uint8_t g_workspace[WS_SIZE] __attribute__((aligned(16)));
@@ -81,6 +88,105 @@ static void SetDetail(const char *text)
 static void SetDetailStatus(const char *stage, int status)
 {
     (void)snprintf(g_detail, sizeof(g_detail), "%s=%d", stage, status);
+}
+
+static float BitsToFloat(uint32_t bits)
+{
+    union {
+        uint32_t u;
+        float f;
+    } conv;
+    conv.u = bits;
+    return conv.f;
+}
+
+static void StoreCaseOutput(unsigned int index, const uint32_t *out, size_t total)
+{
+    if (index >= AI_SAMPLE_MAX_CASES || out == NULL) {
+        return;
+    }
+    size_t shown = total;
+    if (shown > AI_SAMPLE_DUMP_MAX) {
+        shown = AI_SAMPLE_DUMP_MAX;
+    }
+    g_case_out_total[index] = total;
+    g_case_out_shown[index] = shown;
+    for (size_t i = 0; i < shown; ++i) {
+        g_case_out[index][i] = out[i];
+    }
+    if (total == 0) {
+        g_case_out_min[index] = 0.0f;
+        g_case_out_max[index] = 0.0f;
+        return;
+    }
+    g_case_out_min[index] = BitsToFloat(out[0]);
+    g_case_out_max[index] = g_case_out_min[index];
+    for (size_t i = 1; i < total; ++i) {
+        const float value = BitsToFloat(out[i]);
+        if (value < g_case_out_min[index]) {
+            g_case_out_min[index] = value;
+        }
+        if (value > g_case_out_max[index]) {
+            g_case_out_max[index] = value;
+        }
+    }
+}
+
+static void FormatCaseOutput(char *line, size_t len, unsigned int index, const char *prefix)
+{
+    if (line == NULL || len == 0 || index >= AI_SAMPLE_MAX_CASES || g_case_out_shown[index] == 0) {
+        if (line != NULL && len > 0) {
+            line[0] = '\0';
+        }
+        return;
+    }
+    int n = snprintf(line, len, "%scase=%u total=%u out=",
+        prefix, index, (unsigned int)g_case_out_total[index]);
+    if (n < 0 || (size_t)n >= len) {
+        line[0] = '\0';
+        return;
+    }
+    size_t pos = (size_t)n;
+    for (size_t i = 0; i < g_case_out_shown[index]; ++i) {
+        int m = snprintf(line + pos, len - pos, "%08x%s",
+            (unsigned int)g_case_out[index][i], (i + 1 < g_case_out_shown[index]) ? "," : "");
+        if (m < 0 || (size_t)m >= len - pos) {
+            break;
+        }
+        pos += (size_t)m;
+    }
+    if (g_case_out_shown[index] < g_case_out_total[index] && pos + sizeof("...") <= len) {
+        line[pos++] = '.';
+        line[pos++] = '.';
+        line[pos++] = '.';
+    }
+    int range = snprintf(line + pos, len - pos, " min=%.6e max=%.6e",
+        (double)g_case_out_min[index], (double)g_case_out_max[index]);
+    if (range > 0 && (size_t)range < len - pos) {
+        pos += (size_t)range;
+    }
+    line[pos] = '\0';
+}
+
+static void PrintCaseOutput(unsigned int index)
+{
+    char line[384] = {0};
+    FormatCaseOutput(line, sizeof(line), index, "[AI-SAMPLE] ");
+    if (line[0] != '\0') {
+        printf("%s\n", line);
+    }
+}
+
+static void ReportCaseOutput(unsigned int index)
+{
+    char line[384] = {0};
+    FormatCaseOutput(line, sizeof(line), index, "+AISAMPLE: ");
+    if (line[0] == '\0') {
+        return;
+    }
+    char out[400] = {0};
+    (void)snprintf(out, sizeof(out), "%s\r\n", line);
+    (void)uapi_at_report(out);
 }
 
 static int RunEyeCases(void)
@@ -173,6 +279,8 @@ static int RunEyeCases(void)
         last0 = ((const uint32_t *)out)[0];
         last1 = ((const uint32_t *)out)[1];
         lastUs = (end >= begin) ? (end - begin) : 0;
+        StoreCaseOutput(i, (const uint32_t *)out, outputBytes / sizeof(uint32_t));
+        PrintCaseOutput(i);
         if (last0 == g_eye_expected[i][0] && last1 == g_eye_expected[i][1]) {
             ++pass;
         } else {
@@ -198,6 +306,12 @@ static VOID *AiSampleTask(VOID *arg)
     g_fail = 0;
     g_last_us = 0;
     SetDetail("running");
+    for (unsigned int i = 0; i < AI_SAMPLE_MAX_CASES; ++i) {
+        g_case_out_total[i] = 0;
+        g_case_out_shown[i] = 0;
+        g_case_out_min[i] = 0.0f;
+        g_case_out_max[i] = 0.0f;
+    }
 
     const int rc = RunEyeCases();
     g_state = (rc == 0) ? AI_STATE_PASS : AI_STATE_FAIL;
@@ -258,9 +372,12 @@ static at_ret_t AtAiSampleExec(void)
 
 static at_ret_t AtAiSampleRead(void)
 {
-    char buf[192] = {0};
+    char buf[256] = {0};
     AiSampleStatus(buf, sizeof(buf));
     (void)uapi_at_report(buf);
+    for (unsigned int i = 0; i < AI_SAMPLE_MAX_CASES; ++i) {
+        ReportCaseOutput(i);
+    }
     return AT_RET_OK;
 }
 

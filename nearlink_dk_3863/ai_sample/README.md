@@ -21,11 +21,20 @@ ai_sample/
 AT+AISAMPLE
   -> OK, ai sample started (AT+AISAMPLE? for result)
   异步跑完 5 个 eye case，串口同时打印：
-  [AI-SAMPLE] state=PASS pass=5 fail=0 last_us=... detail=last=206e98f6,3f800000
+  [AI-SAMPLE] case=0 total=2 out=206e98f6,3f800000 min=... max=...
+  [AI-SAMPLE] case=1 total=2 out=31b8a411,3f800000 min=... max=...
+  ...
+  [AI-SAMPLE] state=PASS pass=5 fail=0 last_us=... detail=last=3037f25e,3f800000
 
 AT+AISAMPLE?
-  -> +AISAMPLE: state=PASS pass=5 fail=0 last_us=... detail=last=206e98f6,3f800000
+  -> +AISAMPLE: state=PASS pass=5 fail=0 last_us=... detail=last=3037f25e,3f800000
+  -> +AISAMPLE: case=0 total=2 out=206e98f6,3f800000
+  -> +AISAMPLE: case=1 total=2 out=31b8a411,3f800000
+  ...
 ```
+
+每个 case 打印原始输出 tensor 的 bits，最多打印前 `AI_SAMPLE_DUMP_MAX`（默认 20）个；
+`total` 是实际输出元素数，超过上限时行尾加 `...`；每行还带整个输出 tensor 的 `min`/`max`（按 float 解释 bits）。`total=2` 的 eye 模型会完整打印。
 
 状态：
 
@@ -46,51 +55,32 @@ AT+AISAMPLE?
 
 ## 构建接入 / 链接方式
 
-`ai_sample` 是 `static_library`，本身不会自动进固件。这里通过产品级 `product` 聚合库接入，**不改 SDK 公共 `COMPONENT_LIST` / `config.py`**。
+`ai_sample` 本身是 `static_library`。**只需要保证 `libai_sample.a` 被 whole-link 进最终固件**，AT 才能注册；AT 注册本身不依赖 `applications_sample_wifi_iot`。
+
+当前测试树的链接点：
 
 ```text
-vendor/hihope/nearlink_dk_3863/wraps/BUILD.gn
-  static_library("product") {
-    complete_static_lib = true
-    deps = [ "../ai_sample:ai_sample" ]
-  }
-
-vendor/hihope/nearlink_dk_3863/config_patch.py
-  target["ws63-liteos-app"]["ram_component"] += ["product"]
-
-vendor/hihope/nearlink_dk_3863/config.json
-  product_nearlink_dk_3863 component features:
-    enable_product_config_patch=true
-
 vendor/hihope/nearlink_dk_3863/BUILD.gn
-  group("nearlink_dk_3863") deps:
-    wraps:product
-    :copy_config_to_sdk
-```
+  deps = [ "ai_sample:ai_sample" ]                 # 保证 libai_sample.a 被构建
 
-链接链路：
+device/soc/hisilicon/ws63v100/sdk/libs_url/ws63/cmake/ohos.cmake
+  ws63-liteos-app COMPONENT_LIST += "ai_sample"    # WHOLE_LINK
 
-```text
-libai_sample.a
-  -> libproduct.a（complete_static_lib 把 ai_sample 的 .o 收进来）
-  -> hm_build.sh 自动拷到 interim_binary/ws63/libs/ohos/ws63-liteos-app/libproduct.a
-  -> config_patch.py 把 product 加进 ws63-liteos-app 的 ram_component
-  -> ohos.cmake 的 COMPONENT_LIST 本来就有 product，WHOLE_LINK
-  -> libproduct.a 里的 SYS_RUN(AiSampleEntry) 生效，AT 注册
+device/soc/hisilicon/ws63v100/sdk/build/config/target_config/ws63/config.py
+  app ram_component += "ai_sample"                 # 与 CMake 列表对齐
 ```
 
 实测：
 
-- 产品构建 PASS：`ws63-liteos-app_all.fwpkg` 1,671,468 B；
-- 固件字符串包含 `AISAMPLE` / `register AT+AISAMPLE`；
-- 板端 `AT+AISAMPLE` 5/5 PASS，重复 10/10 PASS。
+- 只加 vendor `BUILD.gn` 依赖 + app feature，不加 SDK 列表：`libai_sample.a` 会编出来，但**不会进固件**；
+- 只加 vendor 依赖 + SDK 两处列表，**不加 app feature**：固件 1,671,468 B，`AISAMPLE`/`register AT+AISAMPLE` 字符串都在，AT 正常注册。
 
 所以：
 
 - **不需要 `applications_sample_wifi_iot` 仓**，之前的 app PR
   [applications_sample_wifi_iot#312](https://gitcode.com/openharmony/applications_sample_wifi_iot/merge_requests/312) 已关闭。
-- **不需要手动打 SDK patch**；`SDK_WIRING.patch` 已删除。
-- `product` 本来就在 `COMPONENT_LIST`，本方案只通过产品级 `config_patch.py` 把它加入本产品的 `ram_component`，不影响其它产品。
+- SDK 两处列表是测试树装配，不是本样例的公共改动；补丁见 `SDK_WIRING.patch`，不随 vendor PR 提交。
+- 若上游/产品不能改 SDK 公共列表，需要产品级 link 配置或独立 test variant；只合 vendor PR 时 `libai_sample.a` 会构建但不会自动 whole-link。
 
 ## 测试
 
@@ -106,10 +96,10 @@ AT+AISAMPLE?
 ```text
 nearlink_dk_3863 build success
 ws63-liteos-app_all.fwpkg 1,671,468 B
-sha256 d5e5ff3f…
+sha256 71ba3eea460f5867e9e7ee26caff093c18c99191f0e38099b0496859579835a9
 ```
 
-板端已执行：COM13 / CH340K，`AT+AISAMPLE` 5/5 PASS，重复 10/10 PASS，输出 `last=3037f25e,3f800000`；证据见 `logs/ai_sample_burn_product/` 与 board_results_inbox `/3863/20261210_ai_sample_eye_product_praypal/`。
+板端已执行：COM13 / CH340K，`AT+AISAMPLE` 5/5 PASS，重复 10/10 PASS，输出 `last=3037f25e,3f800000`；证据见 `logs/ai_sample_burn_codecheck/` 与 board_results_inbox `/3863/20261210_ai_sample_eye_codecheck_praypal/`。
 
 ## 静态检查
 
