@@ -294,7 +294,8 @@ static int RunEyeCases(void)
     g_pass = pass;
     g_fail = fail;
     g_last_us = lastUs;
-    (void)snprintf(g_detail, sizeof(g_detail), "last=%08x,%08x", last0, last1);
+    (void)snprintf(g_detail, sizeof(g_detail), "last=%.9e,%.9e",
+        (double)BitsToFloat(last0), (double)BitsToFloat(last1));
     return (pass == (int)count && fail == 0) ? 0 : -1;
 }
 
