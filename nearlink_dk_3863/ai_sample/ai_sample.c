@@ -171,7 +171,7 @@ static void FormatCaseOutput(char *line, size_t len, unsigned int index, const c
 static void PrintCaseOutput(unsigned int index)
 {
     char line[384] = {0};
-    FormatCaseOutput(line, sizeof(line), index, "[AI-SAMPLE] ");
+    FormatCaseOutput(line, sizeof(line), index, "+AISAMPLE: ");
     if (line[0] != '\0') {
         printf("%s\n", line);
     }
@@ -316,7 +316,7 @@ static VOID *AiSampleTask(VOID *arg)
     const int rc = RunEyeCases();
     g_state = (rc == 0) ? AI_STATE_PASS : AI_STATE_FAIL;
     g_busy = 0;
-    printf("[AI-SAMPLE] state=%s pass=%d fail=%d last_us=%llu detail=%s\n",
+    printf("+AISAMPLE: state=%s pass=%d fail=%d last_us=%llu detail=%s\n",
         (g_state == AI_STATE_PASS) ? "PASS" : "FAIL", g_pass, g_fail,
         (unsigned long long)g_last_us, g_detail);
     return NULL;
