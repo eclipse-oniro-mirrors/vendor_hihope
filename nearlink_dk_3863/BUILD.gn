@@ -12,4 +12,22 @@
 # limitations under the License.
 
 group("nearlink_dk_3863") {
+  deps = [
+    ":product",
+    ":copy_config_to_sdk",
+  ]
+}
+
+# Link ai_sample into the product archive. The SDK whole-links libproduct.a
+# because "product" is already in ws63-liteos-app COMPONENT_LIST.
+static_library("product") {
+  complete_static_lib = true
+  deps = [ "ai_sample:ai_sample" ]
+}
+
+copy("copy_config_to_sdk") {
+  sources = [ "config_patch.py" ]
+  outputs = [
+    "$root_build_dir/../../../device/soc/hisilicon/ws63v100/sdk/build/config/target_config/ws63/config_patch_nearlink.py"
+  ]
 }
