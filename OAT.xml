@@ -75,14 +75,10 @@
                 <filteritem type="filepath" name="dayu210/bluetooth/NOTICE" desc="NOTICE file"/>
             </filefilter>
             <filefilter name="defaultPolicyFilter" desc="Filters for compatibility，license header policies">
-                <filteritem type="filepath" name="rk3568/etc/passwd" desc="Vendor passwd database installed verbatim; contains only colon-delimited account records"/>
-                <filteritem type="filepath" name="rk3568/etc/group" desc="Vendor group database installed verbatim; contains only colon-delimited account records"/>
 		    <filteritem type="filename" name="BUILD.gn" desc="Compilation scripts do not declare license"/>
 		    <!-- <filteritem type="filename" name="fstab" desc="This type configuration file can not declare license"/> -->
             </filefilter>
 	    <filefilter name="copyrightPolicyFilter" desc="Filters for copyright header policies">
-                <filteritem type="filepath" name="rk3568/etc/passwd" desc="Vendor passwd database installed verbatim; contains only colon-delimited account records"/>
-                <filteritem type="filepath" name="rk3568/etc/group" desc="Vendor group database installed verbatim; contains only colon-delimited account records"/>
 		    <!-- <filteritem type="filename" name="fstab" desc="This type configuration file can not declare copyright"/> -->
                 <filteritem type="filepath" name="rk3568/bluetooth/BUILD.gn" desc="Describe the reason for filtering scan results"/>
                 <filteritem type="filepath" name="dayu210/bluetooth/BUILD.gn" desc="Describe the reason for filtering scan results"/>
