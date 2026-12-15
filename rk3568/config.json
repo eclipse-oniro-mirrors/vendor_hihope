@@ -40,11 +40,7 @@
       "subsystem": "soc_rk3568",
       "components": [
         {
-          "component": "nnrt",
-          "features": []
-        },
-        {
-          "component": "npu",
+          "component": "soc_rk3568",
           "features": []
         }
       ]
