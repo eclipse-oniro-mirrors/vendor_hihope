@@ -37,6 +37,19 @@
       ]
     },
     {
+      "subsystem": "soc_rk3568",
+      "components": [
+        {
+          "component": "nnrt",
+          "features": []
+        },
+        {
+          "component": "npu",
+          "features": []
+        }
+      ]
+    },
+    {
       "subsystem": "arkui",
       "components": [
         {
