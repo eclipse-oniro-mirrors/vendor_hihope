@@ -22,7 +22,10 @@ group("nearlink_dk_3863") {
 # because "product" is already in ws63-liteos-app COMPONENT_LIST.
 static_library("product") {
   complete_static_lib = true
-  deps = [ "ai_sample:ai_sample" ]
+  deps = [
+    "ai_sample:ai_sample",
+    "//developtools/hdc/src/hdc_lite/src:at_core",
+  ]
 }
 
 copy("copy_config_to_sdk") {
