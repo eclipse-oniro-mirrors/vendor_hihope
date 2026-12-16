@@ -15,8 +15,11 @@ def patch_target(target):
     # Link the product archive, which carries ai_sample and its SYS_RUN entry.
     target["ws63-liteos-app"]["ram_component"] += ["product"]
 
-    # hdc_lite takes over UART0 with its own command channel: remove the
-    # AT_COMMAND define so main.c no longer initializes the SDK AT engine.
-    if "AT_COMMAND" in target["ws63-liteos-app"]["defines"]:
-        target["ws63-liteos-app"]["defines"].remove("AT_COMMAND")
-        print("  [nearlink patch] removed AT_COMMAND from ws63-liteos-app")
+    # The nearlink_dk_3863 product disables the stock SDK AT engine.
+    # Remove AT_COMMAND unconditionally so UART0 remains available for
+    # either hdc_lite or a future debug channel.
+    target["ws63-liteos-app"]["defines"] = [
+        item for item in target["ws63-liteos-app"]["defines"]
+        if item != "AT_COMMAND"
+    ]
+    print("  [nearlink patch] removed AT_COMMAND from ws63-liteos-app")
