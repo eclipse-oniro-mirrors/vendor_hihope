@@ -36,26 +36,26 @@ group("product_etc_conf") {
 }
 
 ohos_prebuilt_etc("ueventd_config") {
-    source = "./ueventd.config"
-    install_images = [ vendor_base_dir ]
-    part_name = "product_rk3568"
+  source = "./ueventd.config"
+  install_images = [ vendor_base_dir ]
+  part_name = "product_rk3568"
 }
 
 ohos_prebuilt_etc("nnrt_host_passwd") {
-    source = "./passwd"
-    install_images = [ vendor_base_dir ]
-    part_name = "product_rk3568"
+  source = "./passwd"
+  install_images = [ vendor_base_dir ]
+  part_name = "product_rk3568"
 }
 
 ohos_prebuilt_etc("nnrt_host_group") {
-    source = "./group"
-    install_images = [ vendor_base_dir ]
-    part_name = "product_rk3568"
+  source = "./group"
+  install_images = [ vendor_base_dir ]
+  part_name = "product_rk3568"
 }
 
 group("nnrt_host_accounts") {
-    deps = [
-        ":nnrt_host_passwd",
-        ":nnrt_host_group",
-    ]
+  deps = [
+    ":nnrt_host_passwd",
+    ":nnrt_host_group",
+  ]
 }
