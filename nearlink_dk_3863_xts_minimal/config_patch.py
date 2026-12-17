@@ -178,7 +178,8 @@ def patch_target(target):
         # "lwip_tcm",
         #"wifi_service", 
         #"wpa_supplicant",
-        "at", 
+        "at",
+        'plt_at',
         # "wifi_driver_hmac", "wifi_driver_dmac", "wifi_driver_tcm", "wifi_at", "wifi_csa", "wifi_alg_txbf", "wifi_alg_temp_protect", "wifi_tx_amsdu", "wifi_sdp",
         # "wifi_auto_adjust_freq", "wifi_promisc", "wifi_alg_anti_interference", "wifi_alg_edca_opt", "wifi_alg_cca_opt", "wifi_sr",
         # "wifi_frag", "wifi_mbo", "wifi_bsrp_nfrp", "wifi_slp", "wifi_radar_sensor", "wifi_apf", "wifi_repeater", "wifi_csi", "wifi_wapi", "wifi_wps", "wifi_psd", "wifi_blacklist", "wifi_m2u",
@@ -279,7 +280,10 @@ def patch_target(target):
     kconfig_changes['CONFIG_PARTITION_FEATURE_SUPPORT'] = 'n'
     kconfig_changes['CONFIG_MIDDLEWARE_SUPPORT_UPG'] = 'n'
     kconfig_changes['CONFIG_MIDDLEWARE_SUPPORT_UPG_AB'] = 'n'
-    kconfig_changes['CONFIG_AT_SUPPORT_PLT'] = 'n'
+    # 仅影响 ws63-liteos-xts 目标(ws63_liteos_xts.config)，主镜像 ws63-liteos-app
+    # 用的是 ws63_liteos_app.config，不受影响。保持 'y'(而非删除该行)可自愈
+    # 历史构建残留的 "# CONFIG_AT_SUPPORT_PLT is not set"。
+    kconfig_changes['CONFIG_AT_SUPPORT_PLT'] = 'y'
 
     print("\nApplying Kconfig modifications:")
     modify_kconfig_file(kconfig_xts, kconfig_changes)
