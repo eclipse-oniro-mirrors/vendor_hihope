@@ -13,8 +13,8 @@
 
 group("nearlink_dk_3863") {
   deps = [
-    ":copy_config_to_sdk",
     ":product",
+    ":copy_config_to_sdk",
   ]
 }
 
@@ -27,5 +27,7 @@ static_library("product") {
 
 copy("copy_config_to_sdk") {
   sources = [ "config_patch.py" ]
-  outputs = [ "$root_build_dir/../../../device/soc/hisilicon/ws63v100/sdk/build/config/target_config/ws63/config_patch_nearlink.py" ]
+  outputs = [
+    "$root_build_dir/../../../device/soc/hisilicon/ws63v100/sdk/build/config/target_config/ws63/config_patch_nearlink.py"
+  ]
 }

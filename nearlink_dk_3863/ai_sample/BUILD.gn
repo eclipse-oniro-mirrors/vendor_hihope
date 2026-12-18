@@ -17,9 +17,18 @@ import("//build/lite/config/component/lite_component.gni")
 # applications/sample/wifi-iot/app/BUILD.gn; it is not a public OH component.
 static_library("ai_sample") {
   sources = [
+    "ai_sample.c",
+    "eye_samples.c",
+    "src/allocator.c",
+    "src/context.c",
+    "src/model.c",
+    "src/model0/model0.c",
+    "src/model0/net0.c",
+    "src/model0/weight0.c",
+    "src/tensor.c",
+    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/common_func.c",
     "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/base/conv_common_base.c",
     "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/base/minimal_filtering_generator.c",
-    "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/common_func.c",
     "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/fp32/common_func_fp32.c",
     "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/fp32/conv_common_fp32.c",
     "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/fp32/conv_winograd_fp32.c",
@@ -35,15 +44,6 @@ static_library("ai_sample") {
     "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/int8/fixed_point.c",
     "//third_party/mindspore/mindspore-src/source/mindspore-lite/src/litert/kernel/cpu/nnacl_c/int8/matmul_int8.c",
     "//third_party/mindspore/mindspore-src/source/mindspore-lite/tools/converter/micro/coder/wrapper/fp32/pooling_fp32_wrapper.c",
-    "ai_sample.c",
-    "eye_samples.c",
-    "src/allocator.c",
-    "src/context.c",
-    "src/model.c",
-    "src/model0/model0.c",
-    "src/model0/net0.c",
-    "src/model0/weight0.c",
-    "src/tensor.c",
   ]
 
   defines = [
