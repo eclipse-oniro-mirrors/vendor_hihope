@@ -28,6 +28,15 @@
       ]
     },
     {
+      "subsystem": "multidevicecompatibility",
+      "components": [
+        {
+          "component": "compatibility_config_center",
+          "features": []
+        }
+      ]
+    },
+    {
       "subsystem": "rockchip_products",
       "components": [
         {
