@@ -659,6 +659,7 @@
             priority = 50;
             uid = "3311";
             gid = "3311";
+            caps = ["DAC_OVERRIDE", "DAC_READ_SEARCH"];
             nnrt_device :: device {
                 device0 :: deviceNode {
                     policy = 2;

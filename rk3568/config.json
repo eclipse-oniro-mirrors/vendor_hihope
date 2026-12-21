@@ -34,6 +34,15 @@
       ]
     },
     {
+      "subsystem": "soc_rk3568",
+      "components": [
+        {
+          "component": "soc_rk3568",
+          "features": []
+        }
+      ]
+    },
+    {
       "subsystem": "arkui",
       "components": [
         {
