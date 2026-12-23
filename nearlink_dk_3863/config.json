@@ -89,9 +89,7 @@
       "subsystem": "developtools",
       "components": [
         { "component": "syscap_codec", "features":[] },
-        { "component": "hdc", "features":[
-          "hdc_lite_feature_at = true"
-        ] }
+        { "component": "hdc", "features":[ "hdc_lite_feature_at = true" ] }
       ]
     }
   ],
