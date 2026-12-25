@@ -71,11 +71,27 @@ root {
             out_port_0 :: port_spec {
                 name = "out0";
                 peerPortName = "in0";
-                peerPortNodeName = "RKCodec#0";
+                peerPortNodeName = "RKDecodec#0";
                 direction = 1;
                 width = 0;
                 height = 0;
                 format = 0;
+            }
+        }
+        RKDecodec :: node_spec {
+            name = "RKDecodec#0";
+            status = "new";
+            in_port_0 :: port_spec {
+                name = "in0";
+                peerPortName = "out0";
+                peerPortNodeName = "uvc#0";
+                direction = 0;
+            }
+            out_port_0 :: port_spec {
+                name = "out0";
+                peerPortName = "in0";
+                peerPortNodeName = "RKCodec#0";
+                direction = 1;
             }
         }
         RKCodec_1 :: node_spec {
@@ -84,7 +100,7 @@ root {
             in_port_0 :: port_spec {
                 name = "in0";
                 peerPortName = "out0";
-                peerPortNodeName = "uvc#0";
+                peerPortNodeName = "RKDecodec#0";
                 direction = 0;
             }
             out_port_0 :: port_spec {
@@ -157,11 +173,27 @@ root {
             out_port_0 :: port_spec {
                 name = "out0";
                 peerPortName = "in0";
-                peerPortNodeName = "RKCodec#0";
+                peerPortNodeName = "RKDecodec#0";
                 direction = 1;
                 width = 0;
                 height = 0;
                 format = 0;
+            }
+        }
+        RKDecodec :: node_spec {
+            name = "RKDecodec#0";
+            status = "new";
+            in_port_0 :: port_spec {
+                name = "in0";
+                peerPortName = "out0";
+                peerPortNodeName = "uvc#0";
+                direction = 0;
+            }
+            out_port_0 :: port_spec {
+                name = "out0";
+                peerPortName = "in0";
+                peerPortNodeName = "RKCodec#0";
+                direction = 1;
             }
         }
         RKCodec_1 :: node_spec {
@@ -170,7 +202,7 @@ root {
             in_port_0 :: port_spec {
                 name = "in0";
                 peerPortName = "out0";
-                peerPortNodeName = "uvc#0";
+                peerPortNodeName = "RKDecodec#0";
                 direction = 0;
             }
             out_port_0 :: port_spec {
@@ -308,11 +340,27 @@ root {
             out_port_0 :: port_spec {
                 name = "out0";
                 peerPortName = "in0";
-                peerPortNodeName = "fork#0";
+                peerPortNodeName = "RKDecodec#0";
                 direction = 1;
                 width = 0;
                 height = 0;
                 format = 0;
+            }
+        }
+        RKDecodec :: node_spec {
+            name = "RKDecodec#0";
+            status = "new";
+            in_port_0 :: port_spec {
+                name = "in0";
+                peerPortName = "out0";
+                peerPortNodeName = "uvc#0";
+                direction = 0;
+            }
+            out_port_0 :: port_spec {
+                name = "out0";
+                peerPortName = "in0";
+                peerPortNodeName = "fork#0";
+                direction = 1;
             }
         }
         fork :: node_spec {
@@ -321,7 +369,7 @@ root {
             in_port_0 :: port_spec {
                 name = "in0";
                 peerPortName = "out0";
-                peerPortNodeName = "uvc#0";
+                peerPortNodeName = "RKDecodec#0";
                 direction = 0;
             }
             out_port_0 :: port_spec {
@@ -958,6 +1006,22 @@ root {
             out_port_0 :: port_spec {
                 name = "out0";
                 peerPortName = "in0";
+                peerPortNodeName = "RKDecodec#0";
+                direction = 1;
+            }
+        }
+        RKDecodec :: node_spec {
+            name = "RKDecodec#0";
+            status = "new";
+            in_port_0 :: port_spec {
+                name = "in0";
+                peerPortName = "out0";
+                peerPortNodeName = "uvc#0";
+                direction = 0;
+            }
+            out_port_0 :: port_spec {
+                name = "out0";
+                peerPortName = "in0";
                 peerPortNodeName = "sink#0";
                 direction = 1;
             }
@@ -969,7 +1033,7 @@ root {
             in_port_0 :: port_spec {
                 name = "in0";
                 peerPortName = "out0";
-                peerPortNodeName = "uvc#0";
+                peerPortNodeName = "RKDecodec#0";
                 direction = 0;
             }
         }
@@ -1135,6 +1199,22 @@ root {
             out_port_0 :: port_spec {
                 name = "out0";
                 peerPortName = "in0";
+                peerPortNodeName = "RKDecodec#0";
+                direction = 1;
+            }
+        }
+        RKDecodec :: node_spec {
+            name = "RKDecodec#0";
+            status = "new";
+            in_port_0 :: port_spec {
+                name = "in0";
+                peerPortName = "out0";
+                peerPortNodeName = "uvc#0";
+                direction = 0;
+            }
+            out_port_0 :: port_spec {
+                name = "out0";
+                peerPortName = "in0";
                 peerPortNodeName = "fork#0";
                 direction = 1;
             }
@@ -1145,7 +1225,7 @@ root {
             in_port_0 :: port_spec {
                 name = "in0";
                 peerPortName = "out0";
-                peerPortNodeName = "uvc#0";
+                peerPortNodeName = "RKDecodec#0";
                 direction = 0;
             }
             out_port_0 :: port_spec {
@@ -1727,11 +1807,27 @@ root {
             out_port_0 :: port_spec {
                 name = "out0";
                 peerPortName = "in0";
-                peerPortNodeName = "fork#0";
+                peerPortNodeName = "RKDecodec#0";
                 direction = 1;
                 width = 0;
                 height = 0;
                 format = 0;
+            }
+        }
+        RKDecodec :: node_spec {
+            name = "RKDecodec#0";
+            status = "new";
+            in_port_0 :: port_spec {
+                name = "in0";
+                peerPortName = "out0";
+                peerPortNodeName = "uvc#0";
+                direction = 0;
+            }
+            out_port_0 :: port_spec {
+                name = "out0";
+                peerPortName = "in0";
+                peerPortNodeName = "fork#0";
+                direction = 1;
             }
         }
         fork_1 :: node_spec {
@@ -1740,7 +1836,7 @@ root {
             in_port_0 :: port_spec {
                 name = "in0";
                 peerPortName = "out0";
-                peerPortNodeName = "uvc#0";
+                peerPortNodeName = "RKDecodec#0";
                 direction = 0;
             }
             out_port_0 :: port_spec {
@@ -2085,6 +2181,22 @@ root {
             out_port_0 :: port_spec {
                 name = "out0";
                 peerPortName = "in0";
+                peerPortNodeName = "RKDecodec#0";
+                direction = 1;
+            }
+        }
+        RKDecodec :: node_spec {
+            name = "RKDecodec#0";
+            status = "new";
+            in_port_0 :: port_spec {
+                name = "in0";
+                peerPortName = "out0";
+                peerPortNodeName = "uvc#0";
+                direction = 0;
+            }
+            out_port_0 :: port_spec {
+                name = "out0";
+                peerPortName = "in0";
                 peerPortNodeName = "fork#0";
                 direction = 1;
             }
@@ -2095,7 +2207,7 @@ root {
             in_port_0 :: port_spec {
                 name = "in0";
                 peerPortName = "out0";
-                peerPortNodeName = "uvc#0";
+                peerPortNodeName = "RKDecodec#0";
                 direction = 0;
             }
             out_port_0 :: port_spec {
@@ -2221,8 +2333,8 @@ root {
             status = "new";
             out_port_0 :: port_spec {
                 name = "out0";
-                peerPortName = "in1";
-                peerPortNodeName = "merge#0";
+                peerPortName = "in0";
+                peerPortNodeName = "RKDecodec#0";
                 direction = 1;
                 width = 0;
                 height = 0;
@@ -2241,6 +2353,22 @@ root {
                 direction = 1;
             }
         }
+        RKDecodec :: node_spec {
+            name = "RKDecodec#0";
+            status = "new";
+            in_port_0 :: port_spec {
+                name = "in0";
+                peerPortName = "out0";
+                peerPortNodeName = "uvc#0";
+                direction = 0;
+            }
+            out_port_0 :: port_spec {
+                name = "out0";
+                peerPortName = "in1";
+                peerPortNodeName = "merge#0";
+                direction = 1;
+            }
+        }
         merge :: node_spec {
             name = "merge#0";
             status = "new";
@@ -2253,7 +2381,7 @@ root {
             in_port_1 :: port_spec {
                 name = "in1";
                 peerPortName = "out0";
-                peerPortNodeName = "uvc#0";
+                peerPortNodeName = "RKDecodec#0";
                 direction = 0;
             }
             out_port_0 :: port_spec {
