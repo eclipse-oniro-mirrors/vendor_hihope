@@ -17,7 +17,6 @@
             "component": "product_nearlink_dk_3863_xts_minimal",
             "features": [
               "enable_oh_device_lite_auth=false",
-              "enable_product_config_patch=true",
               "bss_reservation_size=(1024 * 0)",
               "build_ws63_mode=normal"
             ]
