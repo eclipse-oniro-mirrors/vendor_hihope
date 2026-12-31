@@ -154,6 +154,7 @@ static void sle_uart_client_sample_seek_result_info_cbk(SleSeekResultInfo *seek_
     printf("%s sle uart scan data :%s\r\n", SLE_UART_CLIENT_LOG, seek_result_data->data);
     if (seek_result_data == NULL) {
         printf("status error\r\n");
+        return;
     } else if (strstr((const char *)seek_result_data->data, SLE_UART_SERVER_NAME) != NULL) {
         memcpy_s(&g_sle_uart_remote_addr, sizeof(sle_addr_t), &seek_result_data->addr, sizeof(sle_addr_t));
         SleStopSeek();
